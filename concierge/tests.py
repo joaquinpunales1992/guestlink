@@ -801,6 +801,30 @@ class ServiceChannelTests(TestCase):
         for slug in ("saona", "catalina", "taxi"):
             self.assertTrue(destination_of(self.client, slug).startswith(self.WA), slug)
 
+    def test_card_opens_the_providers_own_whatsapp(self) -> None:
+        self.taxi.default_provider = Provider.objects.create(name="Pedro", phone="+1 809-222-2222")
+        self.taxi.save()
+        for mode in SiteSettings.CtaMode.values:
+            self._render(mode)
+            self.assertTrue(
+                destination_of(self.client, "taxi").startswith("https://wa.me/18092222222?text="), mode
+            )
+
+    def test_inactive_provider_falls_back_to_our_number(self) -> None:
+        self.taxi.default_provider = Provider.objects.create(
+            name="Pedro", phone="+18092222222", active=False
+        )
+        self.taxi.save()
+        self._render()
+        self.assertTrue(destination_of(self.client, "taxi").startswith(self.WA))
+
+    def test_ask_us_link_stays_on_our_number(self) -> None:
+        self.saona.default_provider = Provider.objects.create(name="María", phone="+18091111111")
+        self.saona.save()
+        self._render(SiteSettings.CtaMode.BOTH)
+        resp = self.client.get("/go/saona/", {"ch": "wa"})
+        self.assertTrue(resp["Location"].startswith(self.WA))
+
     def test_channel_label_names_the_provider(self) -> None:
         self.assertEqual(self.saona.channel_label, "Airbnb")
         self.assertEqual(self.catalina.channel_label, "Viator")
@@ -1817,9 +1841,11 @@ class PrivacyPolicyAnonymityTests(TestCase):
         # A policy with no contact route is not a usable policy.
         self.assertTrue("wa.me" in html or "mailto:" in html or "us directly" in html)
 
-    def test_the_relay_wording_still_reads_naturally(self) -> None:
+    def test_it_says_what_the_provider_sees(self) -> None:
         html = self.client.get("/privacy/").content.decode()
-        self.assertIn("the provider replies to us, not to you directly", html)
+        text = " ".join(html.split())
+        self.assertIn("open a WhatsApp chat directly with the provider", text)
+        self.assertIn("they see your phone number", text)
 
 
 class ViatorPathIsPreservedTests(TestCase):

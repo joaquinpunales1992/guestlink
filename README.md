@@ -28,6 +28,12 @@ QR  →  landing page  →  wa.me deep link (pre-populated text)
 The host (you) sees the whole thread in `/admin/`. Neither side sees the other
 number until you choose to surface it.
 
+**Direct to provider:** a WhatsApp service with an active default provider
+skips the relay — its button opens the provider's own chat. The click is
+counted, but there is no ticket or thread, so commissions on those are
+reconciled with the provider by hand. The relay above handles services without
+a provider and anyone who writes to our number.
+
 ## Setup
 
 ```bash

@@ -68,7 +68,7 @@ class Service(models.Model):
     """A category of service the host offers via the QR (e.g. Saona excursion, airport taxi)."""
 
     class Channel(models.TextChoices):
-        WHATSAPP = "whatsapp", "WhatsApp — guest messages us"
+        WHATSAPP = "whatsapp", "WhatsApp — guest messages the provider"
         AIRBNB = "airbnb", "Airbnb — guest books via the referral link"
         VIATOR = "viator", "Viator — guest books via the referral link"
 
@@ -116,7 +116,8 @@ class Service(models.Model):
         ),
     )
     default_provider = models.ForeignKey(
-        "Provider", on_delete=models.SET_NULL, null=True, blank=True, related_name="default_for_services"
+        "Provider", on_delete=models.SET_NULL, null=True, blank=True, related_name="default_for_services",
+        help_text="The button opens this provider's WhatsApp. Blank or inactive sends guests to our number.",
     )
     expected_commission_usd = models.DecimalField(max_digits=8, decimal_places=2, default=0)
     sort_order = models.PositiveSmallIntegerField(default=100)

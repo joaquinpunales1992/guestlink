@@ -95,8 +95,8 @@ class ServiceAdmin(admin.ModelAdmin):
                 "classes": ("whatsapp-only",),
                 "fields": ("default_provider", "keywords"),
                 "description": (
-                    "Who the referral is forwarded to, and the words that match this "
-                    "service when a guest writes their own message."
+                    "Whose WhatsApp the button opens, and the words that match this "
+                    "service when a guest writes to our number instead."
                 ),
             },
         ),

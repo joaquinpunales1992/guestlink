@@ -74,9 +74,21 @@ def whatsapp_message(service, location, lang: str) -> str:
     return template.format(place=place_name(location), service=service_name(service, lang))
 
 
-def whatsapp_url(service, location, lang: str, business_number: str) -> str:
+def whatsapp_url(service, location, lang: str, number: str) -> str:
     text = quote(whatsapp_message(service, location, lang))
-    return f"https://wa.me/{business_number}?text={text}"
+    return f"https://wa.me/{number}?text={text}"
+
+
+def provider_number(service) -> str:
+    """The provider's number in wa.me form, or "" when there is none to use.
+
+    A deactivated provider counts as none, so pausing one sends guests back to
+    us rather than to someone who is not taking bookings.
+    """
+    provider = service.default_provider
+    if provider is None or not provider.active:
+        return ""
+    return provider.phone.lstrip("+")
 
 
 def referral_destination(service, location, site) -> str:
@@ -105,7 +117,10 @@ def destination(service, location, site, *, lang: str, force_whatsapp: bool, bus
     referrals_on = site.cta_mode in (SiteSettings.CtaMode.REFERRAL, SiteSettings.CtaMode.BOTH)
     if not force_whatsapp and referrals_on and service.uses_referral_link:
         return referral_destination(service, location, site)
-    return whatsapp_url(service, location, lang, business_number)
+    # The card opens the provider's own chat. The secondary "ask us" link
+    # (force_whatsapp) promises the host, so it always goes to our number.
+    number = "" if force_whatsapp else provider_number(service)
+    return whatsapp_url(service, location, lang, number or business_number)
 
 
 # --- booking payments and damage deposits ---------------------------------

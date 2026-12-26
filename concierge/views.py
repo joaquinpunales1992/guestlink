@@ -348,7 +348,7 @@ def privacy(request: HttpRequest) -> HttpResponse:
             # number is the host's personal line. It is not passed to the
             # template at all so it cannot reach the page source either.
             "contact_email": settings.PRIVACY_CONTACT_EMAIL,
-            "last_updated": "7 August 2026",
+            "last_updated": "26 December 2026",
         },
     )
 

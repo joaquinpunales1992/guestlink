@@ -29,10 +29,24 @@ The host (you) sees the whole thread in `/admin/`. Neither side sees the other
 number until you choose to surface it.
 
 **Direct to provider:** a WhatsApp service with an active default provider
-skips the relay — its button opens the provider's own chat. The click is
+skips the relay unless "Relay through our number" is ticked — its button opens the provider's own chat. The click is
 counted, but there is no ticket or thread, so commissions on those are
 reconciled with the provider by hand. The relay above handles services without
 a provider and anyone who writes to our number.
+
+### Provider template
+
+WhatsApp only allows free text to someone who wrote to us in the last 24 hours,
+so the first message to a provider needs an approved template. Create one in
+WhatsApp Manager (category Utility, language Spanish, three body variables in
+this order: code, service, guest's message):
+
+```
+Hola, tienes una nueva solicitud con código {{1}} para el servicio {{2}}. El huésped escribió: {{3}}. Responde a este mensaje empezando con el código entre corchetes para contestarle.
+```
+
+Once approved, put its name in `WHATSAPP_PROVIDER_TEMPLATE`. Until then, the
+provider must write to our number first, which opens the window for 24 hours.
 
 ## Setup
 

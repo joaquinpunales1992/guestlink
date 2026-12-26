@@ -118,8 +118,9 @@ def destination(service, location, site, *, lang: str, force_whatsapp: bool, bus
     if not force_whatsapp and referrals_on and service.uses_referral_link:
         return referral_destination(service, location, site)
     # The card opens the provider's own chat. The secondary "ask us" link
-    # (force_whatsapp) promises the host, so it always goes to our number.
-    number = "" if force_whatsapp else provider_number(service)
+    # (force_whatsapp) promises the host, and a relayed service needs the guest
+    # to write to us, so both go to our number.
+    number = "" if force_whatsapp or service.use_relay else provider_number(service)
     return whatsapp_url(service, location, lang, number or business_number)
 
 

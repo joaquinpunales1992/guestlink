@@ -238,6 +238,42 @@ class RelayTests(TestCase):
         self.assertEqual(failed.count(), 2)  # provider intro + guest ack
         self.assertIn("token expired", failed.first().delivery_error)
 
+    @override_settings(
+        WHATSAPP_DRY_RUN=False, WHATSAPP_PHONE_NUMBER_ID="1", WHATSAPP_ACCESS_TOKEN="t",
+        WHATSAPP_PROVIDER_TEMPLATE="nueva_solicitud", WHATSAPP_PROVIDER_TEMPLATE_LANG="es",
+    )
+    def test_new_request_reaches_the_provider_as_a_template(self) -> None:
+        with patch("concierge.whatsapp.requests.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"messages": [{"id": "wamid.1"}]}
+            handle_inbound(from_phone="+4915112345678", body="Hi,\nSaona excursion please")
+        provider, guest = [c.kwargs["json"] for c in post.call_args_list]
+        self.assertEqual(provider["to"], "18091111111")
+        self.assertEqual(provider["template"]["name"], "nueva_solicitud")
+        params = [p["text"] for p in provider["template"]["components"][0]["parameters"]]
+        self.assertEqual(params[0], Ticket.objects.get().short_code)
+        self.assertEqual(params[2], "Hi, Saona excursion please")
+        self.assertEqual(guest["type"], "text")
+
+    @override_settings(ALLOWED_HOSTS=["testserver"])
+    def test_a_failure_reported_later_is_recorded(self) -> None:
+        msg = Message.objects.create(
+            direction=Message.Direction.PROVIDER_OUT, body="x",
+            wa_message_id="wamid.9", delivery_status=Message.Delivery.SENT,
+        )
+        status = {"id": "wamid.9", "status": "failed",
+                  "errors": [{"code": 131047, "title": "Re-engagement message"}]}
+        resp = self.client.post(
+            "/webhook/whatsapp/",
+            {"object": "whatsapp_business_account",
+             "entry": [{"changes": [{"value": {"statuses": [status]}}]}]},
+            content_type="application/json",
+        )
+        self.assertEqual(resp.status_code, 200)
+        msg.refresh_from_db()
+        self.assertEqual(msg.delivery_status, Message.Delivery.FAILED)
+        self.assertIn("131047", msg.delivery_error)
+
     def test_successful_send_is_marked_dry_run_under_dry_run(self) -> None:
         handle_inbound(from_phone="+4915112345678", body="Hi, Saona excursion please")
         statuses = set(
@@ -814,6 +850,13 @@ class ServiceChannelTests(TestCase):
         self.taxi.default_provider = Provider.objects.create(
             name="Pedro", phone="+18092222222", active=False
         )
+        self.taxi.save()
+        self._render()
+        self.assertTrue(destination_of(self.client, "taxi").startswith(self.WA))
+
+    def test_relayed_service_opens_our_number(self) -> None:
+        self.taxi.default_provider = Provider.objects.create(name="Pedro", phone="+18092222222")
+        self.taxi.use_relay = True
         self.taxi.save()
         self._render()
         self.assertTrue(destination_of(self.client, "taxi").startswith(self.WA))

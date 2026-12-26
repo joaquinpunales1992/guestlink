@@ -203,6 +203,11 @@ WHATSAPP_BUSINESS_NUMBER = os.environ.get("WHATSAPP_BUSINESS_NUMBER", "")
 WHATSAPP_ACCESS_TOKEN = os.environ.get("WHATSAPP_ACCESS_TOKEN", "")
 WHATSAPP_VERIFY_TOKEN = os.environ.get("WHATSAPP_VERIFY_TOKEN", "local-verify-token")
 WHATSAPP_DRY_RUN = _env_bool("WHATSAPP_DRY_RUN", True)
+# Approved template used to introduce a new request to a provider. WhatsApp
+# rejects free text to anyone who has not written to us in the last 24 hours.
+# Blank sends free text, which only works inside that window.
+WHATSAPP_PROVIDER_TEMPLATE = os.environ.get("WHATSAPP_PROVIDER_TEMPLATE", "").strip()
+WHATSAPP_PROVIDER_TEMPLATE_LANG = os.environ.get("WHATSAPP_PROVIDER_TEMPLATE_LANG", "es").strip()
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 

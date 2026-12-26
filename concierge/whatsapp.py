@@ -36,9 +36,30 @@ def send_text(to_phone: str, body: str) -> SendResult:
     In dry-run mode (default until WHATSAPP_DRY_RUN=0 and creds are set), the
     message is only logged and a synthetic SendResult is returned.
     """
+    return _send(to_phone, {"type": "text", "text": {"body": body, "preview_url": False}}, body)
+
+
+def send_template(to_phone: str, name: str, language: str, params: list[str]) -> SendResult:
+    """Send an approved template, the only thing allowed outside the 24h window."""
+    # Meta rejects parameters containing newlines, tabs or long runs of spaces.
+    cleaned = [" ".join(str(p).split())[:600] or "-" for p in params]
+    message = {
+        "type": "template",
+        "template": {
+            "name": name,
+            "language": {"code": language},
+            "components": [
+                {"type": "body", "parameters": [{"type": "text", "text": p} for p in cleaned]}
+            ],
+        },
+    }
+    return _send(to_phone, message, f"template {name} {cleaned}")
+
+
+def _send(to_phone: str, message: dict, summary: str) -> SendResult:
     to_phone = to_phone.lstrip("+")  # Meta expects digits-only
     if settings.WHATSAPP_DRY_RUN:
-        logger.info("[DRY] → %s: %s", to_phone, body)
+        logger.info("[DRY] → %s: %s", to_phone, summary)
         return SendResult(ok=True, dry_run=True)
 
     if not (settings.WHATSAPP_PHONE_NUMBER_ID and settings.WHATSAPP_ACCESS_TOKEN):
@@ -54,8 +75,7 @@ def send_text(to_phone: str, body: str) -> SendResult:
     payload = {
         "messaging_product": "whatsapp",
         "to": to_phone,
-        "type": "text",
-        "text": {"body": body, "preview_url": False},
+        **message,
     }
     resp = requests.post(url, json=payload, headers=headers, timeout=15)
     if resp.status_code >= 300:

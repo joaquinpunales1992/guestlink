@@ -47,7 +47,7 @@ def _is_fetched_image(service: Service) -> bool:
 @admin.register(Service)
 class ServiceAdmin(admin.ModelAdmin):
     list_display = (
-        "name_en", "slug", "channel", "has_referral", "default_provider",
+        "name_en", "slug", "channel", "has_referral", "default_provider", "use_relay",
         "expected_commission_usd", "active", "sort_order",
     )
     list_filter = ("channel", "active")
@@ -93,7 +93,7 @@ class ServiceAdmin(admin.ModelAdmin):
             "WhatsApp routing",
             {
                 "classes": ("whatsapp-only",),
-                "fields": ("default_provider", "keywords"),
+                "fields": ("default_provider", "use_relay", "keywords"),
                 "description": (
                     "Whose WhatsApp the button opens, and the words that match this "
                     "service when a guest writes to our number instead."

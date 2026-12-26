@@ -27,6 +27,7 @@ from .models import (
     DamageDeposit,
     Location,
     LocationEvent,
+    Message,
     QrBatch,
     QrTag,
     Service,
@@ -70,8 +71,29 @@ def _handle_event(request: HttpRequest) -> HttpResponse:
             value = change.get("value") or {}
             for msg in value.get("messages") or []:
                 _process_message(msg, raw=payload)
-            # value.statuses (delivered/read receipts) ignored for v1
+            for status in value.get("statuses") or []:
+                _process_status(status)
     return JsonResponse({"ok": True})
+
+
+def _process_status(status: dict) -> None:
+    """Record a delivery failure Meta reports after accepting the send.
+
+    A message outside the 24-hour window is accepted with a 200 and only fails
+    here, so without this the admin would show it as sent. Delivered and read
+    receipts are ignored.
+    """
+    wa_id = status.get("id")
+    if status.get("status") != "failed" or not wa_id:
+        return
+    errors = "; ".join(
+        f"({e.get('code')}) {(e.get('error_data') or {}).get('details') or e.get('title', '')}"
+        for e in status.get("errors") or []
+    )
+    logger.error("WhatsApp delivery failed for wa_id=%s: %s", wa_id, errors)
+    Message.objects.filter(wa_message_id=wa_id).exclude(delivery_status="").update(
+        delivery_status=Message.Delivery.FAILED, delivery_error=errors[:2000]
+    )
 
 
 def _process_message(msg: dict, *, raw: dict) -> None:

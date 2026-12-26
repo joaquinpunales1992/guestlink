@@ -26,7 +26,7 @@ from django.utils import timezone
 
 from .classifier import classify
 from .models import Guest, Location, Message, Provider, Service, Ticket, normalize_phone
-from .whatsapp import send_text
+from .whatsapp import send_template, send_text
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +78,7 @@ def _format_provider_intro(ticket: Ticket, original_body: str) -> str:
     return (
         f"[{ticket.short_code}] Nueva referencia vía {settings.HOST_NAME} "
         f"(Apto {settings.HOST_APARTMENT_LABEL})\n"
-        f"Servicio: {ticket.service.name_es}\n"
+        f"Servicio: {ticket.service.display_name_es}\n"
         f"Huésped: {guest_label}{fields_block}\n\n"
         f"Mensaje original:\n«{original_body}»\n\n"
         f"Por favor responde empezando con [{ticket.short_code}] para mantener el hilo."
@@ -153,6 +153,7 @@ def _persist_inbound(
 
 def _send_and_log(
     *, ticket: Ticket | None, direction: str, to_phone: str, body: str,
+    template_params: list[str] | None = None,
 ) -> Message:
     """Send, and record the attempt whether or not it succeeded.
 
@@ -170,7 +171,15 @@ def _send_and_log(
     error = ""
     wa_message_id = ""
     try:
-        result = send_text(to_phone, body)
+        if template_params and settings.WHATSAPP_PROVIDER_TEMPLATE:
+            result = send_template(
+                to_phone,
+                settings.WHATSAPP_PROVIDER_TEMPLATE,
+                settings.WHATSAPP_PROVIDER_TEMPLATE_LANG,
+                template_params,
+            )
+        else:
+            result = send_text(to_phone, body)
     except Exception as exc:  # noqa: BLE001 - losing the message is worse
         logger.exception("Delivery to %s failed (ticket=%s)", to_phone, ticket)
         status = Message.Delivery.FAILED
@@ -332,6 +341,7 @@ def _handle_guest_message(
         direction=Message.Direction.PROVIDER_OUT,
         to_phone=ticket.provider.phone,
         body=_format_provider_intro(ticket, body),
+        template_params=[ticket.short_code, ticket.service.display_name_es, body],
     )
     _send_and_log(
         ticket=ticket,

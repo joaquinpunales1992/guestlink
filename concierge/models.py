@@ -119,6 +119,15 @@ class Service(models.Model):
         "Provider", on_delete=models.SET_NULL, null=True, blank=True, related_name="default_for_services",
         help_text="The button opens this provider's WhatsApp. Blank or inactive sends guests to our number.",
     )
+    use_relay = models.BooleanField(
+        "relay through our number",
+        default=False,
+        help_text=(
+            "On: guests write to our business number and the app passes messages to the "
+            "provider and back, keeping a ticket. Off: the button opens the provider's "
+            "own WhatsApp. Only works once the business number is live on the Cloud API."
+        ),
+    )
     expected_commission_usd = models.DecimalField(max_digits=8, decimal_places=2, default=0)
     sort_order = models.PositiveSmallIntegerField(default=100)
     active = models.BooleanField(default=True)

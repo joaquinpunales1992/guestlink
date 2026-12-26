@@ -178,7 +178,8 @@ if not DEBUG:
     SECURE_HSTS_PRELOAD = False
 
 # --- guestlink config ---
-HOST_NAME = os.environ.get("HOST_NAME", "Joaquin")
+# Shown to guests on the deposit page and in PayPal: the business, never a person.
+BUSINESS_NAME = os.environ.get("BUSINESS_NAME", "Book Your Tickets Online")
 HOST_APARTMENT_LABEL = os.environ.get("HOST_APARTMENT_LABEL", "Reef")
 
 # Optional second contact route on /privacy/. Left blank the page points guests

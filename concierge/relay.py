@@ -76,7 +76,7 @@ def _format_provider_intro(ticket: Ticket, original_body: str) -> str:
             field_lines.append(f"  - {key}: {fields[key]}")
     fields_block = ("\n" + "\n".join(field_lines)) if field_lines else ""
     return (
-        f"[{ticket.short_code}] Nueva referencia vía {settings.HOST_NAME} "
+        f"[{ticket.short_code}] Nueva solicitud de un huésped "
         f"(Apto {settings.HOST_APARTMENT_LABEL})\n"
         f"Servicio: {ticket.service.display_name_es}\n"
         f"Huésped: {guest_label}{fields_block}\n\n"
@@ -87,7 +87,7 @@ def _format_provider_intro(ticket: Ticket, original_body: str) -> str:
 
 def _format_guest_ack(ticket: Ticket) -> str:
     return (
-        f"Hi! I'm {settings.HOST_NAME}, your host. I'm connecting you with "
+        f"Hi! Thanks for your message. We're connecting you with "
         f"{ticket.provider.name} who handles {ticket.service.name_en.lower()}. "
         f"They'll reply here in a moment."
     )
@@ -95,8 +95,8 @@ def _format_guest_ack(ticket: Ticket) -> str:
 
 def _format_guest_no_match() -> str:
     return (
-        f"Hi! I'm {settings.HOST_NAME}, your host. I got your message — I don't "
-        f"have an exact match for that yet, but I'll get back to you personally."
+        "Hi! Thanks for your message. We don't have an exact match for that "
+        "yet, but we'll get back to you personally."
     )
 
 

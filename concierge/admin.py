@@ -1080,7 +1080,7 @@ class DamageDepositAdmin(admin.ModelAdmin):
                 skipped += 1
                 continue
             url = request.build_absolute_uri(f"{record.path()}?lang={record.language}")
-            body = deposit_message(record, url, settings.HOST_NAME)
+            body = deposit_message(record, url, settings.BUSINESS_NAME)
             try:
                 send_text(record.guest_phone, body)
             except WhatsAppError as exc:
@@ -1189,7 +1189,7 @@ class DamageDepositAdmin(admin.ModelAdmin):
         url = request.build_absolute_uri(f"{record.path()}?lang={record.language}")
         return {
             "guest_url": url,
-            "guest_message": deposit_message(record, url, settings.HOST_NAME),
+            "guest_message": deposit_message(record, url, settings.BUSINESS_NAME),
             "guest_language": record.get_language_display(),
             "other_languages": [
                 (code.upper(), request.build_absolute_uri(f"{record.path()}?lang={code}"))

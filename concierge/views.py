@@ -215,7 +215,7 @@ def _landing_response(request: HttpRequest, location) -> HttpResponse:
             "location": location,
             "place_name": place_name(location),
             "copy": copy,
-            "host_name": settings.HOST_NAME,
+            "host_name": settings.BUSINESS_NAME,
             "site": site,
             "show_referrals": show_referrals,
             "show_whatsapp_fallback": site.cta_mode == SiteSettings.CtaMode.BOTH,
@@ -410,7 +410,7 @@ def _deposit_terms(site: SiteSettings, lang: str) -> str:
 
 
 def _brand(record: DamageDeposit) -> str:
-    return record.location.name if record.location else settings.HOST_NAME
+    return record.location.name if record.location else settings.BUSINESS_NAME
 
 
 def deposit(request: HttpRequest, token: str) -> HttpResponse:
@@ -437,7 +437,7 @@ def deposit(request: HttpRequest, token: str) -> HttpResponse:
             "lang": lang,
             "terms": _deposit_terms(site, lang) if record.wants_deposit else "",
             "languages": LANGUAGE_LABELS,
-            "host_name": settings.HOST_NAME,
+            "host_name": settings.BUSINESS_NAME,
             "step": step,
             "can_pay": bool(step),
             "two_steps": record.kind == DamageDeposit.Kind.BOTH,

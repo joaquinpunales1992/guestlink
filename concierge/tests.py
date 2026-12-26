@@ -214,6 +214,15 @@ class RelayTests(TestCase):
         self.assertIn("Huésped: Lena", intro)
         self.assertNotIn("4915112345678", intro)
 
+    def test_relay_messages_name_no_host(self) -> None:
+        handle_inbound(from_phone="+4915112345678", body="Hi, Saona excursion please")
+        handle_inbound(from_phone="+4915112345679", body="zzz")
+        sent = Message.objects.exclude(delivery_status="")
+        self.assertEqual(sent.count(), 3)  # provider intro, guest ack, no-match reply
+        for body in sent.values_list("body", flat=True):
+            self.assertNotIn("Joaquin", body)
+            self.assertNotIn("your host", body)
+
     # ---- a failed send must not destroy the conversation -------------------
 
     def test_failed_send_still_keeps_ticket_and_messages(self) -> None:
@@ -1869,14 +1878,14 @@ class QrDependencyTests(TestCase):
             self.assertEqual(self.client.get("/").status_code, 200)
 
 
-@override_settings(ALLOWED_HOSTS=["testserver"], HOST_NAME="Joaquin")
+@override_settings(ALLOWED_HOSTS=["testserver"], BUSINESS_NAME="Joaquin")
 class PrivacyPolicyAnonymityTests(TestCase):
     """The policy speaks for the service, not for a named individual."""
 
     def test_no_personal_name_appears(self) -> None:
         html = self.client.get("/privacy/").content.decode()
         self.assertNotIn("Joaquin", html)
-        self.assertNotIn(settings.HOST_NAME, html)
+        self.assertNotIn(settings.BUSINESS_NAME, html)
 
     def test_it_still_says_who_to_contact(self) -> None:
         html = self.client.get("/privacy/").content.decode()
@@ -2470,7 +2479,7 @@ class DepositLanguageTests(TestCase):
         self.assertIn("lang=en", html)
         self.assertIn("lang=es", html)
 
-    @override_settings(HOST_NAME="Joaquin")
+    @override_settings(BUSINESS_NAME="Joaquin")
     def test_the_admin_shows_the_message_ready_to_paste(self) -> None:
         html = self._admin_page()
         self.assertIn('id="guest-message-text"', html)

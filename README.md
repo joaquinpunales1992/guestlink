@@ -77,7 +77,7 @@ uv run python manage.py test concierge
 | --- | --- | --- |
 | WhatsApp send | Dry-run logs to console | No business number yet. Flip `WHATSAPP_DRY_RUN=0` once Cloud API creds are in `.env`. |
 | Claude classifier | Falls back to keyword matching | Works without `ANTHROPIC_API_KEY`. Set the key to use Claude Haiku 4.5. |
-| Multi-host | Single host hardcoded via env (`HOST_NAME`, `HOST_APARTMENT_LABEL`) | v1 is laboratory only. Multi-host comes after we validate the model. |
+| Multi-host | Single host hardcoded via env (`BUSINESS_NAME`, `HOST_APARTMENT_LABEL`) | v1 is laboratory only. Multi-host comes after we validate the model. |
 | Payments | Commissions not handled; damage deposits are | `expected_commission_usd` is informational and reconciled manually. Damage deposits go through PayPal — see "Damage deposits" below. |
 | Auth on landing page | None | Public URL behind the QR is acceptable for v1. |
 | Translation | EN/ES toggle on landing only | If a guest writes in DE/FR, the provider has to manage. Classifier still parses the language tag. |

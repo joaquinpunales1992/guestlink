@@ -716,7 +716,7 @@ class SiteSettings(models.Model):
     def _defaults(cls) -> dict:
         from django.conf import settings as dj_settings
 
-        host = getattr(dj_settings, "HOST_NAME", "Host")
+        host = getattr(dj_settings, "BUSINESS_NAME", "Book Your Tickets Online")
         apt = getattr(dj_settings, "HOST_APARTMENT_LABEL", "1")
         return {
             "tab_title": f"{host} · Apto {apt} · Bayahibe",

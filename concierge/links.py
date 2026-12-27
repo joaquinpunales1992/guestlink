@@ -74,6 +74,25 @@ def whatsapp_message(service, location, lang: str) -> str:
     return template.format(place=place_name(location), service=service_name(service, lang))
 
 
+def service_from_card_message(body: str, services):
+    """The service whose card pre-filled this message, or None.
+
+    Matches the whole request phrase, not the bare name: a name as ordinary as
+    "Transport" would otherwise claim any message containing the word. Longest
+    phrase first, so "Saona" cannot take a message about "Saona Catamaran".
+    """
+    lowered = " ".join((body or "").lower().split())
+    matches = []
+    for service in services:
+        for lang in LANGUAGES:
+            request = _TEMPLATES[lang][0].split("{place}. ", 1)[1]
+            phrase = request.format(service=service_name(service, lang)).lower().rstrip(". ")
+            phrase = " ".join(phrase.split())
+            if phrase in lowered:
+                matches.append((len(phrase), service))
+    return max(matches, key=lambda m: m[0])[1] if matches else None
+
+
 def whatsapp_url(service, location, lang: str, number: str) -> str:
     text = quote(whatsapp_message(service, location, lang))
     return f"https://wa.me/{number}?text={text}"

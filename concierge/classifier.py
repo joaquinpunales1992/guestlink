@@ -14,6 +14,7 @@ from typing import Iterable
 
 from django.conf import settings
 
+from .links import service_from_card_message
 from .models import Service
 
 logger = logging.getLogger(__name__)
@@ -32,18 +33,28 @@ class Classification:
 def classify(message: str, services: Iterable[Service] | None = None) -> Classification:
     """Return the best-guess Service for a first guest message.
 
-    Falls back to keyword matching if Anthropic isn't configured or errors out.
+    A message pre-filled by a service card names its service exactly, so that
+    always decides. Otherwise Claude picks, falling back to keyword matching if
+    Anthropic isn't configured or errors out.
     """
     services = list(services) if services is not None else list(Service.objects.filter(active=True))
     if not services:
         return Classification(service_slug=None, backend="empty")
 
+    named = service_from_card_message(message, services)
+
     if settings.ANTHROPIC_API_KEY:
         try:
-            return _classify_with_claude(message, services)
+            result = _classify_with_claude(message, services)
+            if named is not None:
+                # Keep the date, party size etc. that Claude read.
+                result.service_slug, result.confidence = named.slug, 1.0
+            return result
         except Exception:
             logger.exception("Claude classifier failed; falling back to keywords")
 
+    if named is not None:
+        return Classification(service_slug=named.slug, confidence=1.0, backend="card")
     return _classify_with_keywords(message, services)
 
 

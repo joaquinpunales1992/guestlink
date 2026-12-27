@@ -352,6 +352,46 @@ class ClassifierIntegrationTests(TestCase):
         self.assertEqual(outcome.ticket.extracted_fields, {"party_size": 4})
 
 
+@override_settings(WHATSAPP_DRY_RUN=True, ANTHROPIC_API_KEY="", HOST_APARTMENT_LABEL="Reef")
+class CardMessageTests(TestCase):
+    """A tapped card must reach its provider without any keywords set up."""
+
+    def setUp(self) -> None:
+        driver = Provider.objects.create(name="Pedro", phone="+18092222222")
+        self.taxi = Service.objects.create(
+            slug="airport-taxi", name_en="Airport Taxi", name_es="Taxi al Aeropuerto",
+            name_fr="Taxi d'aéroport", default_provider=driver,
+        )
+        self.saona = Service.objects.create(slug="saona", name_en="Saona", default_provider=driver)
+        self.boat = Service.objects.create(
+            slug="saona-catamaran", name_en="Saona Catamaran", default_provider=driver
+        )
+        self.car = Service.objects.create(slug="car", name_en="Car Rental", name_fr="Transport")
+
+    def test_every_card_message_finds_its_own_service(self) -> None:
+        from concierge.classifier import classify
+        from concierge.links import LANGUAGES, whatsapp_message
+
+        venue = Location.objects.create(name="La Bahía", slug="bahia", kind=Location.Kind.RESTAURANT)
+        for service in (self.taxi, self.saona, self.boat, self.car):
+            for location in (None, venue):
+                for lang in LANGUAGES:
+                    body = whatsapp_message(service, location, lang)
+                    self.assertEqual(classify(body).service_slug, service.slug, body)
+
+    def test_the_message_guests_really_send_creates_a_ticket(self) -> None:
+        outcome = handle_inbound(
+            from_phone="+4912345",
+            body="Hi! I'm staying at The Reef 401 Bayahibe. I'd like info about Airport Taxi.",
+        )
+        self.assertEqual(outcome.ticket.service, self.taxi)
+
+    def test_an_ordinary_word_is_not_mistaken_for_a_service_name(self) -> None:
+        from concierge.classifier import classify
+
+        self.assertIsNone(classify("Do you know about transport to Santo Domingo?").service_slug)
+
+
 @override_settings(
     ALLOWED_HOSTS=["testserver"],
     WHATSAPP_BUSINESS_NUMBER="573222448409",
